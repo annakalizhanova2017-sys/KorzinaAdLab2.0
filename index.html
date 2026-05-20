@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Korzina AI Mixer</title>
+    <style>
+        /* Стиль оболочки - Cyberpunk/Dark Mode */
+        body { font-family: 'Courier New', monospace; background-color: #121212; color: #00ff41; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { max-width: 600px; width: 100%; border: 2px solid #00ff41; padding: 20px; box-shadow: 0 0 15px #00ff41; }
+        h1 { text-align: center; text-transform: uppercase; letter-spacing: 2px; }
+        label { display: block; margin-top: 15px; font-weight: bold; color: #fff; }
+        select, button { width: 100%; padding: 10px; margin-top: 5px; background: #000; color: #fff; border: 1px solid #fff; font-size: 16px; cursor: pointer; }
+        button { background-color: #00ff41; color: #000; font-weight: bold; margin-top: 20px; text-transform: uppercase; }
+        button:hover { background-color: #fff; }
+        .result-box { margin-top: 25px; padding: 15px; border: 1px dashed #fff; min-height: 100px; background: #1a1a1a; white-space: pre-wrap; line-height: 1.5; }
+        .footer { margin-top: 20px; font-size: 10px; color: #555; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Korzina AdLab v.2.0</h1>
+    <p style="text-align: center; color: #ccc;">Select a vibe to generate a slogan</p>
+
+    <label for="vibe">1. CHOOSE VIBE:</label>
+    <select id="vibe">
+        <option value="club">Rap / Club Anthem (Timati Style)</option>
+        <option value="pop90s">90s Pop Hit (Ace of Base Style)</option>
+        <option value="kids">Kids & Fun (SpongeBob Theme)</option>
+        <option value="fairytale">Childhood Song (Buratino/Ali-Baba)</option>
+        <option value="lyric">Romantic Ballad (Butterfly/Leontiev)</option>
+        <option value="hype">Local Hype (Maikuduk Style)</option>
+        <option value="yellow">Yellow Price Party (Irina Kairatovna)</option>
+        <option value="seasonal">Autumn Sale (Narrative Style)</option>
+        <option value="bakery">Product Promo (Gingerbread/Cookies)</option>
+    </select>
+
+    <label for="author">2. CHOOSE CREATOR:</label>
+    <select id="author">
+        <option value="human">Human Copywriter (Russian/Classic)</option>
+        <option value="chatgpt">ChatGPT (Kazakh + Russian Mix)</option>
+        <option value="gemini">Gemini (Polyglot / Creative)</option>
+    </select>
+
+    <button onclick="generateSlogan()">GENERATE SLOGAN</button>
+
+    <div id="result" class="result-box">Your slogan will appear here...</div>
+
+    <div class="footer">Powered by Korzina Intelligence</div>
+</div>
+
+<script>
+    const sloganDatabase = {
+        club: {
+            human: "Ladies and Gentlemen, Добро пожаловать к нам в «Корзину»!\nЙоу, Мэйк МС, давай жару! Поехали!\n«Are you ready?» Где найдешь большие скидки?\nУ нас в Корзине!",
+            chatgpt: "Ladies and Gentlemen, Қош келдіңіздер в супермаркет «Корзина»!\nЙоу, Make MC, қыздырайық!\nLet’s go! «Are you ready?»\n— Где скидки настоящие? Bizde, Korzinada!",
+            gemini: "Ladies and Gentlemen, добро пожаловать к нам в «Корзину»!\nЙоу, Мэйк ЭмСи, қыздырайық!\nWhere can you really save? Конечно, у нас в «Корзине»!\nЕгер мен саған керек болсам, мені «Корзинадан» ізде!"
+        },
+        pop90s: {
+            human: "Все в Корзину бегом! О-о-о\nВсё в Корзине возьмем! О-о-о\nАкций много для вас,\nВыгодно все в Корзине только сейчас!",
+            chatgpt: "Все в Корзину бегом! — O-o-o!\nБәрі Корзинаға барсын! — O-o-o!\nLet’s go and fill the cart! — O-o-o!\nАкций много для вас!",
+            gemini: "Все в Корзину бегом! 0-о-о\nWe'll get everything at Korzina! 0-o-o\nСендер ушін көп акциялар,\nВыгодно всё в Корзине only now!"
+        },
+        kids: {
+            human: "Вы готовы, дети? — Да! BonBon Park!\nБуду ждать вас — да! BonBon Park!\nВысокие горки — мечта мальчуганов всех!\nСупер батуты — до неба соскочишь!",
+            chatgpt: "Вы готовы, балалар? — Yes! BonBon Park!\nКүтемін сендерді — да! BonBon Park!\nҮлкен лабиринт — будь like лиана всех!\nSuper батуттар — аспанға секіресің!",
+            gemini: "Сіз дайынсыз ба, балалар? — Yes!\nBonBon Park! I will ждать сені — да!\nҮлкен лабиринт — be like a liana of all!\nСупер батуттар — до неба you'll jump!"
+        },
+        fairytale: {
+            human: "Кто доброй сказкой входит в дом?\nВ Караганде он всем знаком,\nКто не певец и не диджей,\nНо покорил сердца людей. А-Ли-Ба-Ба!",
+            chatgpt: "Кто доброй сказкой входит в дом?\nКарагандада — бәрі танымал!\nHe’s not a DJ, not a star,\nBut kids all know him near and far!",
+            gemini: "Кто доброй сказкой входит в дом?\nКарагандыда оны бәрі біледі,\nWho is not a singer, nor a DJ,\nTell me, what is his name? A-Li-Ba-Ba."
+        },
+        lyric: {
+            human: "Вот я надену два крыла, и ближе ты, Не улетай,\nУже зовет меня в полет мой Butterfly,\nМой Butterfly!",
+            chatgpt: "Вот я надену два крыла — и ближе ты…\nСен — менің қанатымсың, Butterfly…\nWith every touch, I rise above the sky —\nMy perfect style, my Butterfly!",
+            gemini: "Вот я надену два крыла — и ближе ты…\nСен — менің қанатымсың, Butterfly…\nWith every touch, I rise above the sky —\nMy perfect style, my Butterfly!"
+        },
+        hype: {
+            human: "В майкудуке. Супер скидки!\nЗдесь найдёте всё, что хотите.\nВы — в корзину, посетите! Это скидки, тётя!\nКорзина. Майкудук.",
+            chatgpt: "Майкл Дуки. Super скидки! Мұнда you’ll find всё, что хотите.\nYou — в корзину, go келіңіз!\nЭто real скидки, тәте! Ну что, you take it?\nАкция! Тауар of the day!",
+            gemini: "Майкл Дуки. Супер скидки!\nМұнда бәрін табасыз, что хотите.\nВы — в корзину, кіріңіздер!\nБұл скидки, тётя! Well, will you take it?"
+        },
+        yellow: {
+            human: "Представляем: жёлтая цена!\nНа-на-на — налетели, как саранча!\nАкция жёлтая — я-я-я-я! Выгодно!\nМега-акция: двойной жёлтый!",
+            chatgpt: "Представляем: жёлтая цена! На-на-на — ұшып келді, как саранча!\nYellow акция — я-я-я-я! Бұл — выгодно!\n«Корзинада» — yes, уes-yes-yes-yes!",
+            gemini: "Представляем: Yellow price!\nНа-на-на — налетели, like locusts!\nСары promotion — ya-ya-ya-ya!\nМега-promotion: қосарланған double жёлтый!"
+        },
+        seasonal: {
+            human: "Осенью — товар дня! Акция без секрета.\nВ корзину всей семьёй закупай всё на свете.\nМакароны «Бақыт» — всего за 179 тенге.\nКолбаса «Папа может» — за 1 395 тенге.",
+            chatgpt: "Күзде — товар дня! Акция — no secret.\nТы можешь не один — so feel it better.\nВ корзину всей семьёй, together сатып ал всё на свете.\nМакарон «Бақыт» — just for 179 теңге.",
+            gemini: "Күзде — Item of the day! Акция без секрета.\nYou can not alone – так прочувствовать это.\nКорзинаға всей семьёй, cheaper and выгодней.\nMacaroni «Бақыт» — барлығы 179 тенге."
+        },
+        bakery: {
+            human: "Пряники «100 Food Of» — сладкие, разные,\nк чаю ароматному — угощение знатное!\nСамые вкусные и натуральные,\nдля всей семьи.",
+            chatgpt: "Пряники «100 Food Of» — тәтті, разные,\nк ароматному tea — угощение знатное!\nПряники «100 Food Of» — самые дәмді,\nи натуральные.",
+            gemini: "Қызыл нан «100 Food Of» — сладкие, разные,\nк чаю ароматному — treat is noble!\nThe most delicious and natural,\nбарлық отбасыға."
+        }
+    };
+
+    function generateSlogan() {
+        const vibe = document.getElementById('vibe').value;
+        const author = document.getElementById('author').value;
+        const output = document.getElementById('result');
+        
+        // Берем текст из базы данных выше
+        if (sloganDatabase[vibe] && sloganDatabase[vibe][author]) {
+             output.innerText = sloganDatabase[vibe][author];
+             output.style.opacity = 0;
+             setTimeout(() => { output.style.opacity = 1; }, 100);
+        } else {
+             output.innerText = "Error: Slogan not found.";
+        }
+    }
+</script>
+
+</body>
+</html>
