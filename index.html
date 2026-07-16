@@ -1,56 +1,262 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Korzina AI Mixer</title>
-    <style>
-        /* Стиль оболочки - Cyberpunk/Dark Mode */
-        body { font-family: 'Courier New', monospace; background-color: #121212; color: #00ff41; padding: 20px; display: flex; flex-direction: column; align-items: center; }
-        .container { max-width: 600px; width: 100%; border: 2px solid #00ff41; padding: 20px; box-shadow: 0 0 15px #00ff41; }
-        h1 { text-align: center; text-transform: uppercase; letter-spacing: 2px; }
-        label { display: block; margin-top: 15px; font-weight: bold; color: #fff; }
-        select, button { width: 100%; padding: 10px; margin-top: 5px; background: #000; color: #fff; border: 1px solid #fff; font-size: 16px; cursor: pointer; }
-        button { background-color: #00ff41; color: #000; font-weight: bold; margin-top: 20px; text-transform: uppercase; }
-        button:hover { background-color: #fff; }
-        .result-box { margin-top: 25px; padding: 15px; border: 1px dashed #fff; min-height: 100px; background: #1a1a1a; white-space: pre-wrap; line-height: 1.5; }
-        .footer { margin-top: 20px; font-size: 10px; color: #555; text-align: center; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Korzina AI Mixer</title>
+<style>
+    :root {
+        --bg: #121212;
+        --panel: #1a1a1a;
+        --accent: #00ff41;
+        --accent-dim: #0a5c1a;
+        --text: #e8e8e8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        font-family: 'Courier New', monospace;
+        background-color: var(--bg);
+        color: var(--accent);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: 0;
+        min-height: 100vh;
+    }
+
+    .container {
+        max-width: 640px;
+        width: 100%;
+        border: 2px solid var(--accent);
+        padding: 20px;
+        box-shadow: 0 0 15px var(--accent);
+        border-radius: 2px;
+    }
+
+    h1 {
+        text-align: center;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        margin-top: 0;
+        font-size: clamp(1.2rem, 5vw, 1.8rem);
+    }
+
+    .subtitle { text-align: center; color: #ccc; margin-top: -8px; }
+
+    fieldset {
+        border: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    label {
+        display: block;
+        margin-top: 15px;
+        font-weight: bold;
+        color: #fff;
+    }
+
+    select, button {
+        width: 100%;
+        padding: 10px;
+        margin-top: 5px;
+        background: #000;
+        color: #fff;
+        border: 1px solid #fff;
+        font: inherit;
+        font-size: 16px;
+        cursor: pointer;
+        border-radius: 2px;
+    }
+
+    select:focus-visible, button:focus-visible, .mode-toggle button:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 2px;
+    }
+
+    .mode-toggle {
+        display: flex;
+        gap: 8px;
+        margin-top: 15px;
+    }
+
+    .mode-toggle button {
+        margin-top: 0;
+        background: #000;
+        color: var(--accent);
+        border: 1px solid var(--accent-dim);
+        font-size: 13px;
+        padding: 8px;
+    }
+
+    .mode-toggle button[aria-pressed="true"] {
+        background: var(--accent);
+        color: #000;
+        font-weight: bold;
+        border-color: var(--accent);
+    }
+
+    .actions { display: flex; gap: 10px; margin-top: 20px; }
+
+    #generateBtn {
+        background-color: var(--accent);
+        color: #000;
+        font-weight: bold;
+        text-transform: uppercase;
+        margin-top: 0;
+        flex: 1;
+    }
+    #generateBtn:hover { background-color: #fff; }
+
+    #copyBtn {
+        margin-top: 0;
+        flex: 0 0 auto;
+        width: auto;
+        padding: 10px 16px;
+        background: #000;
+        color: var(--accent);
+        border: 1px solid var(--accent-dim);
+    }
+    #copyBtn:hover { border-color: var(--accent); color: #fff; }
+    #copyBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #playBtn {
+        margin-top: 0;
+        flex: 0 0 auto;
+        width: auto;
+        padding: 10px 16px;
+        background: #000;
+        color: var(--accent);
+        border: 1px solid var(--accent-dim);
+    }
+    #playBtn:hover { border-color: var(--accent); color: #fff; }
+    #playBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #playBtn.speaking { background: var(--accent); color: #000; font-weight: bold; }
+
+    .result-box {
+        margin-top: 20px;
+        padding: 15px;
+        border: 1px dashed #fff;
+        min-height: 100px;
+        background: var(--panel);
+        white-space: pre-wrap;
+        line-height: 1.5;
+        opacity: 0;
+        transform: translateY(4px);
+        transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .result-box.visible { opacity: 1; transform: translateY(0); }
+    .result-box.placeholder { color: #888; font-style: italic; }
+
+    .compare-grid {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    @media (min-width: 560px) {
+        .compare-grid { grid-template-columns: 1fr 1fr 1fr; }
+    }
+
+    .compare-card {
+        border: 1px dashed var(--accent-dim);
+        background: var(--panel);
+        padding: 12px;
+        opacity: 0;
+        transform: translateY(4px);
+        transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .compare-card.visible { opacity: 1; transform: translateY(0); }
+
+    .compare-card h2 {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #fff;
+        margin: 0 0 8px 0;
+        border-bottom: 1px solid var(--accent-dim);
+        padding-bottom: 6px;
+    }
+
+    .compare-card p {
+        white-space: pre-wrap;
+        line-height: 1.5;
+        margin: 0;
+        font-size: 13px;
+        color: var(--text);
+    }
+
+    .hidden { display: none !important; }
+
+    .footer { margin-top: 20px; font-size: 10px; color: #555; text-align: center; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .result-box, .compare-card { transition: none; }
+    }
+</style>
 </head>
 <body>
 
 <div class="container">
     <h1>Korzina AdLab v.2.0</h1>
-    <p style="text-align: center; color: #ccc;">Select a vibe to generate a slogan</p>
+    <p class="subtitle">Select a vibe to generate or compare a slogan</p>
 
-    <label for="vibe">1. CHOOSE VIBE:</label>
-    <select id="vibe">
-        <option value="club">Rap / Club Anthem (Timati Style)</option>
-        <option value="pop90s">90s Pop Hit (Ace of Base Style)</option>
-        <option value="kids">Kids & Fun (SpongeBob Theme)</option>
-        <option value="fairytale">Childhood Song (Buratino/Ali-Baba)</option>
-        <option value="lyric">Romantic Ballad (Butterfly/Leontiev)</option>
-        <option value="hype">Local Hype (Maikuduk Style)</option>
-        <option value="yellow">Yellow Price Party (Irina Kairatovna)</option>
-        <option value="seasonal">Autumn Sale (Narrative Style)</option>
-        <option value="bakery">Product Promo (Gingerbread/Cookies)</option>
-    </select>
+    <fieldset>
+        <label for="vibe">1. Choose vibe</label>
+        <select id="vibe">
+            <option value="club">Rap / Club Anthem (Timati Style)</option>
+            <option value="pop90s">90s Pop Hit (Ace of Base Style)</option>
+            <option value="kids">Kids &amp; Fun (SpongeBob Theme)</option>
+            <option value="fairytale">Childhood Song (Buratino/Ali-Baba)</option>
+            <option value="lyric">Romantic Ballad (Butterfly/Leontiev)</option>
+            <option value="hype">Local Hype (Maikuduk Style)</option>
+            <option value="yellow">Yellow Price Party (Irina Kairatovna)</option>
+            <option value="seasonal">Autumn Sale (Narrative Style)</option>
+            <option value="bakery">Product Promo (Gingerbread/Cookies)</option>
+        </select>
 
-    <label for="author">2. CHOOSE CREATOR:</label>
-    <select id="author">
-        <option value="human">Human Copywriter (Russian/Classic)</option>
-        <option value="chatgpt">ChatGPT (Kazakh + Russian Mix)</option>
-        <option value="gemini">Gemini (Polyglot / Creative)</option>
-    </select>
+        <label for="mode">2. Choose mode</label>
+        <div class="mode-toggle" id="modeToggle" role="group" aria-label="Display mode">
+            <button type="button" data-mode="single" aria-pressed="true">Single version</button>
+            <button type="button" data-mode="compare" aria-pressed="false">Compare all 3</button>
+        </div>
 
-    <button onclick="generateSlogan()">GENERATE SLOGAN</button>
+        <div id="authorRow">
+            <label for="author">3. Choose creator</label>
+            <select id="author">
+                <option value="human">Human Copywriter (Russian/Classic)</option>
+                <option value="chatgpt">ChatGPT (Kazakh + Russian Mix)</option>
+                <option value="gemini">Gemini (Polyglot / Creative)</option>
+            </select>
+        </div>
+    </fieldset>
 
-    <div id="result" class="result-box">Your slogan will appear here...</div>
+    <div class="actions">
+        <button id="generateBtn">Generate</button>
+        <button id="copyBtn" disabled aria-label="Copy result to clipboard">Copy</button>
+        <button id="playBtn" disabled aria-label="Read result aloud">&#128266; Play</button>
+    </div>
 
-    <div class="footer">Powered by Korzina Intelligence</div>
+    <div id="singleResult" class="result-box placeholder visible" role="status" aria-live="polite">
+        Your slogan will appear here...
+    </div>
+
+    <div id="compareResult" class="compare-grid hidden" aria-live="polite"></div>
+
+    <div class="footer">Powered by Korzina Intelligence &middot; pre-generated ChatGPT &amp; Gemini outputs, stored locally (no live API calls)</div>
 </div>
 
 <script>
+(function () {
+    'use strict';
+
+    // Pre-generated slogan corpus (human baseline + stored ChatGPT/Gemini outputs).
+    // NOTE: this is a static local dataset, not a live call to any AI model.
     const sloganDatabase = {
         club: {
             human: "Ladies and Gentlemen, Добро пожаловать к нам в «Корзину»!\nЙоу, Мэйк МС, давай жару! Поехали!\n«Are you ready?» Где найдешь большие скидки?\nУ нас в Корзине!",
@@ -99,20 +305,243 @@
         }
     };
 
+    const AUTHOR_LABELS = {
+        human: 'Human Copywriter',
+        chatgpt: 'ChatGPT',
+        gemini: 'Gemini'
+    };
+
+    // ---------------------------------------------------------------
+    // REAL VOICE-OVER FILES (optional, ElevenLabs or any other TTS)
+    // ---------------------------------------------------------------
+    // Fill this object in as you record real audio. Key format:
+    // "<vibe>_<author>": "audio/<file>.mp3"
+    // Any slogan NOT listed here automatically falls back to the
+    // browser's built-in speech synthesis (robotic, but works with
+    // zero setup). See the step-by-step ElevenLabs guide in the chat.
+    //
+    // Example once you have a file:
+    // "club_chatgpt": "audio/club_chatgpt.mp3",
+    const audioDatabase = {
+        "club_chatgpt": "audio/club_chatgpt.mp3",
+        "club_gemini": "audio/club_gemini.mp3",
+        "club_human": "audio/club_human.mp3",
+    };
+
+    // Rough per-language voice hint for the browser TTS fallback.
+    // speechSynthesis can only use ONE voice per utterance, so for
+    // mixed-language slogans we pick the language with the most
+    // characters in the text as a best-effort guess.
+    function guessLang(text) {
+        const kazakhChars = (text.match(/[әғқңөұүһі]/gi) || []).length;
+        const cyrillicChars = (text.match(/[а-яё]/gi) || []).length;
+        const latinChars = (text.match(/[a-z]/gi) || []).length;
+        if (kazakhChars > 0) return 'kk-KZ';
+        if (cyrillicChars >= latinChars) return 'ru-RU';
+        return 'en-US';
+    }
+
+    const vibeSelect = document.getElementById('vibe');
+    const authorSelect = document.getElementById('author');
+    const authorRow = document.getElementById('authorRow');
+    const modeToggle = document.getElementById('modeToggle');
+    const generateBtn = document.getElementById('generateBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const playBtn = document.getElementById('playBtn');
+    const singleResult = document.getElementById('singleResult');
+    const compareResult = document.getElementById('compareResult');
+
+    let mode = 'single';
+    let lastCopyText = '';
+    let lastPlayItems = [];   // [{label, text, audioUrl}]
+    let isPlaying = false;
+    let stopRequested = false;
+    let currentAudioEl = null;
+
+    modeToggle.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-mode]');
+        if (!btn) return;
+        mode = btn.dataset.mode;
+        modeToggle.querySelectorAll('button').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b === btn));
+        });
+        authorRow.classList.toggle('hidden', mode === 'compare');
+        singleResult.classList.toggle('hidden', mode !== 'single');
+        compareResult.classList.toggle('hidden', mode !== 'compare');
+        resetResults();
+    });
+
+    function resetResults() {
+        stopPlayback();
+        singleResult.textContent = 'Your slogan will appear here...';
+        singleResult.classList.add('placeholder');
+        compareResult.innerHTML = '';
+        copyBtn.disabled = true;
+        playBtn.disabled = true;
+        lastCopyText = '';
+        lastPlayItems = [];
+    }
+
+    function showFade(el) {
+        el.classList.remove('visible');
+        // force reflow so the transition re-triggers
+        void el.offsetWidth;
+        el.classList.add('visible');
+    }
+
     function generateSlogan() {
-        const vibe = document.getElementById('vibe').value;
-        const author = document.getElementById('author').value;
-        const output = document.getElementById('result');
-        
-        // Берем текст из базы данных выше
-        if (sloganDatabase[vibe] && sloganDatabase[vibe][author]) {
-             output.innerText = sloganDatabase[vibe][author];
-             output.style.opacity = 0;
-             setTimeout(() => { output.style.opacity = 1; }, 100);
+        const vibe = vibeSelect.value;
+        const entry = sloganDatabase[vibe];
+
+        if (!entry) {
+            singleResult.textContent = 'Error: slogan set not found.';
+            copyBtn.disabled = true;
+            return;
+        }
+
+        if (mode === 'single') {
+            const author = authorSelect.value;
+            const text = entry[author];
+            if (!text) {
+                singleResult.textContent = 'Error: slogan not found.';
+                copyBtn.disabled = true;
+                return;
+            }
+            singleResult.classList.remove('placeholder');
+            singleResult.textContent = text;
+            showFade(singleResult);
+            lastCopyText = text;
+            copyBtn.disabled = false;
+            lastPlayItems = [{
+                label: AUTHOR_LABELS[author],
+                text: text,
+                audioUrl: audioDatabase[vibe + '_' + author] || null
+            }];
+            playBtn.disabled = false;
         } else {
-             output.innerText = "Error: Slogan not found.";
+            compareResult.innerHTML = '';
+            Object.keys(AUTHOR_LABELS).forEach(function (key) {
+                const card = document.createElement('div');
+                card.className = 'compare-card';
+                const h2 = document.createElement('h2');
+                h2.textContent = AUTHOR_LABELS[key];
+                const p = document.createElement('p');
+                p.textContent = entry[key] || '—';
+                card.appendChild(h2);
+                card.appendChild(p);
+                compareResult.appendChild(card);
+                showFade(card);
+            });
+            lastCopyText = Object.keys(AUTHOR_LABELS)
+                .map(function (key) { return AUTHOR_LABELS[key] + ':\n' + (entry[key] || '—'); })
+                .join('\n\n');
+            copyBtn.disabled = false;
+            lastPlayItems = Object.keys(AUTHOR_LABELS).map(function (key) {
+                return {
+                    label: AUTHOR_LABELS[key],
+                    text: entry[key] || '',
+                    audioUrl: audioDatabase[vibe + '_' + key] || null
+                };
+            });
+            playBtn.disabled = false;
         }
     }
+
+    // ---------------------------------------------------------------
+    // Playback engine: plays each queued item in order. Uses a real
+    // audio file when audioDatabase has one, otherwise falls back to
+    // the browser's speechSynthesis voice.
+    // ---------------------------------------------------------------
+    function playOneAudio(url) {
+        return new Promise(function (resolve, reject) {
+            const audio = new Audio(url);
+            currentAudioEl = audio;
+            audio.onended = resolve;
+            audio.onerror = reject;
+            audio.play().catch(reject);
+        });
+    }
+
+    function speakOne(text, lang) {
+        return new Promise(function (resolve) {
+            if (!('speechSynthesis' in window)) { resolve(); return; }
+            const utter = new SpeechSynthesisUtterance(text.replace(/\n/g, '. '));
+            utter.lang = lang;
+            utter.rate = 0.95;
+            utter.onend = resolve;
+            utter.onerror = resolve;
+            window.speechSynthesis.speak(utter);
+        });
+    }
+
+    async function playQueue(items) {
+        isPlaying = true;
+        stopRequested = false;
+        playBtn.textContent = '\u23F9 Stop';
+        playBtn.classList.add('speaking');
+
+        for (const item of items) {
+            if (stopRequested) break;
+            try {
+                if (item.audioUrl) {
+                    await playOneAudio(item.audioUrl);
+                } else {
+                    await speakOne(item.text, guessLang(item.text));
+                }
+            } catch (err) {
+                // If a listed audio file 404s, fall back to TTS instead of dying silently.
+                if (!stopRequested) {
+                    await speakOne(item.text, guessLang(item.text));
+                }
+            }
+        }
+
+        isPlaying = false;
+        currentAudioEl = null;
+        playBtn.textContent = '\uD83D\uDD0A Play';
+        playBtn.classList.remove('speaking');
+    }
+
+    function stopPlayback() {
+        stopRequested = true;
+        if (currentAudioEl) {
+            currentAudioEl.pause();
+            currentAudioEl = null;
+        }
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+        isPlaying = false;
+        playBtn.textContent = '\uD83D\uDD0A Play';
+        playBtn.classList.remove('speaking');
+    }
+
+    function togglePlay() {
+        if (isPlaying) {
+            stopPlayback();
+            return;
+        }
+        if (!lastPlayItems.length) return;
+        playQueue(lastPlayItems);
+    }
+
+    async function copyResult() {
+        if (!lastCopyText) return;
+        try {
+            await navigator.clipboard.writeText(lastCopyText);
+            const original = copyBtn.textContent;
+            copyBtn.textContent = 'Copied!';
+            setTimeout(function () { copyBtn.textContent = original; }, 1200);
+        } catch (err) {
+            copyBtn.textContent = 'Copy failed';
+            setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1200);
+        }
+    }
+
+    generateBtn.addEventListener('click', generateSlogan);
+    copyBtn.addEventListener('click', copyResult);
+    playBtn.addEventListener('click', togglePlay);
+})();
 </script>
 
 </body>
